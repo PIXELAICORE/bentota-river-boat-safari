@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: Georgia, "Times New Roman", serif;
+  --font-sans: Arial, Helvetica, sans-serif;
+  --font-mono: Consolas, "Courier New", monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1,
+  h2,
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.headline-balance {
+  text-wrap: balance;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes boat-bow-cruise {
+  0% {
+    transform: scale(1.02) translate3d(0px, 0px, 0) rotate(0deg);
+  }
+  25% {
+    transform: scale(1.06) translate3d(-4px, -3px, 0) rotate(-0.35deg);
+  }
+  50% {
+    transform: scale(1.11) translate3d(2px, 2px, 0) rotate(0.3deg);
+  }
+  75% {
+    transform: scale(1.07) translate3d(5px, -2px, 0) rotate(0.2deg);
+  }
+  100% {
+    transform: scale(1.02) translate3d(0px, 0px, 0) rotate(0deg);
+  }
+}
+
+@keyframes river-pan-glide {
+  0% {
+    transform: scale(1.03) translate3d(0px, 0px, 0);
+  }
+  50% {
+    transform: scale(1.09) translate3d(-10px, -4px, 0);
+  }
+  100% {
+    transform: scale(1.03) translate3d(0px, 0px, 0);
+  }
+}
+
+@keyframes bow-wake-ripple {
+  0% {
+    transform: translate3d(0, 0, 0) scaleX(0.85);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: translate3d(0, 38px, 0) scaleX(1.38);
+    opacity: 0;
+  }
+}
+
+@keyframes canopy-sunbeam-drift {
+  0%,
+  100% {
+    transform: translate3d(-8px, 0px, 0);
+    opacity: 0.22;
+  }
+  50% {
+    transform: translate3d(12px, 6px, 0);
+    opacity: 0.38;
+  }
+}
+
+.animate-boat-bow-cruise {
+  animation: boat-bow-cruise 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-river-pan-glide {
+  animation: river-pan-glide 20s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-bow-wake-ripple {
+  animation: bow-wake-ripple 3.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.animate-bow-wake-ripple-delayed {
+  animation: bow-wake-ripple 3.6s cubic-bezier(0.22, 1, 0.36, 1) 1.8s infinite;
+  will-change: transform, opacity;
+}
+
+.animate-canopy-sunbeam {
+  animation: canopy-sunbeam-drift 9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

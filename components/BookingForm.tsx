@@ -240,6 +240,7 @@ export function BookingForm({ initialPackageId }: BookingFormProps) {
               if (errors.date) setErrors((prev) => ({ ...prev, date: undefined }));
             }}
             aria-invalid={Boolean(errors.date)}
+            suppressHydrationWarning
             className="w-full rounded-lg border border-[#C6D3CD] bg-white px-3.5 py-2.5 text-sm text-[#111D19] tabular-nums focus:border-[#0F5C4D] focus:outline-2 focus:outline-[#0F5C4D]/25"
           />
           {errors.date && (

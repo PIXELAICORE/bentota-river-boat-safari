@@ -71,7 +71,7 @@ export function Footer() {
         </div>
 
         <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#889E95]">
-          <p>© {new Date().getFullYear()} {SITE_CONFIG.legalName}. All rights reserved.</p>
+          <p>© {year} {SITE_CONFIG.legalName}. All rights reserved.</p>
           <p>Max 8 guests per boat · Life jackets provided for all passengers</p>
         </div>
       </div>

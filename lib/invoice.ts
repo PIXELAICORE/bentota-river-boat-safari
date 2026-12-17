@@ -45,15 +45,14 @@ export function buildInvoice(inv: InvoiceInput): string {
   const extraGuests = Math.max(0, inv.guests - inv.maxGuestsIncluded);
   const totalUsd = inv.baseUsd + extraGuests * inv.extraGuestUsd;
   const now = new Date();
-  const dateTime = now
-    .toLocaleString('en-US', {
-      month: 'short',
-      day: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-    .replace(',', ',') + ' ' + now.toLocaleString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit' });
+  const dateTime = now.toLocaleString('en-US', {
+    month: 'short',
+    day: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
 
   return [
     `⚡ *${SITE_CONFIG.legalName.toUpperCase()}*`,

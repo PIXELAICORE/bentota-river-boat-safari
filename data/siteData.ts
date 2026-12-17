@@ -75,6 +75,20 @@ export const SITE_CONFIG = {
   whatsappNumber: '94779625556',
   email: 'info@bentotariverboatsafari.lk',
   operatingHours: 'Daily, 06:00 AM – 04:00 PM (Sunset Charters till 06:15 PM)',
+  /**
+   * ── ORDER / INVOICE SETTINGS ──────────────────────────────────────────
+   * Update these to your real details before going live:
+   *  - lkrRatePerUsd : current USD → LKR rate used for invoice totals
+   *  - bank          : your receiving account for payment slips
+   */
+  lkrRatePerUsd: 300,
+  bank: {
+    name: 'Commercial Bank',
+    branch: 'Bentota',
+    accountNo: '0000000000',
+    accountName: 'YOUR ACCOUNT NAME',
+    currency: 'LKR',
+  },
 };
 
 export const HERO_SLIDES: HeroSlide[] = [

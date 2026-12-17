@@ -2,8 +2,10 @@
 
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, CheckCircle2, ExternalLink, Minus, Plus } from 'lucide-react';
+import { AlertCircle, Minus, Plus } from 'lucide-react';
 import { SAFARI_PACKAGES, SITE_CONFIG } from '@/data/siteData';
+import { makeOrderId, type InvoiceInput } from '@/lib/invoice';
+import { InvoiceCard } from './InvoiceCard';
 
 interface BookingFormProps {
   initialPackageId?: string;
@@ -60,12 +62,14 @@ export function BookingForm({ initialPackageId }: BookingFormProps) {
   });
 
   const [errors, setErrors] = useState<FormErrors>({});
-  const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const [order, setOrder] = useState<InvoiceInput | null>(null);
+  const [paid, setPaid] = useState(false);
 
   useEffect(() => {
     if (queryPackageId && SAFARI_PACKAGES.some((p) => p.id === queryPackageId)) {
       setForm((prev) => ({ ...prev, packageId: queryPackageId }));
-      setSubmittedRef(null);
+      setOrder(null);
+      setPaid(false);
     }
   }, [queryPackageId]);
 
@@ -102,90 +106,54 @@ export function BookingForm({ initialPackageId }: BookingFormProps) {
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) return;
 
-    const code = `BRS-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
-    setSubmittedRef(code);
+    const orderId = makeOrderId();
+    setOrder({
+      orderId,
+      packageName: selectedPackage.name,
+      duration: selectedPackage.duration,
+      baseUsd: selectedPackage.baseBoatRateUsd,
+      extraGuestUsd: selectedPackage.extraGuestUsd,
+      maxGuestsIncluded: selectedPackage.maxGuestsIncluded,
+      date: form.date,
+      timeSlot: form.timeSlot,
+      guests: form.guests,
+      fullName: form.fullName.trim(),
+      phone: form.phone.trim(),
+      email: form.email.trim() || undefined,
+      notes: form.notes.trim() || undefined,
+      status: 'pending',
+    });
+    setPaid(false);
   };
 
-  const whatsappConfirmUrl = useMemo(() => {
-    const text = [
-      `Hello Bentota River Boat Safari, I would like to book ${submittedRef || ''}:`,
-      `Package: ${selectedPackage.name} (${selectedPackage.duration})`,
-      `Date: ${form.date}`,
-      `Time: ${form.timeSlot}`,
-      `Group Size: ${form.guests} (Max 8 per boat)`,
-      `Estimated Charter Total: $${estimatedTotalUsd} USD`,
-      `Name: ${form.fullName}`,
-      `Phone: ${form.phone}`,
-      form.notes ? `Notes: ${form.notes}` : '',
-    ]
-      .filter(Boolean)
-      .join('\n');
-    return `https://wa.me/${SITE_CONFIG.whatsappNumber}?text=${encodeURIComponent(text)}`;
-  }, [submittedRef, selectedPackage, form, estimatedTotalUsd]);
-
-  if (submittedRef) {
+  if (order) {
     return (
-      <div className="bg-white border border-[#DCE4E0] rounded-2xl p-6 sm:p-8 space-y-6">
-        <div className="flex items-start gap-3">
-          <CheckCircle2 className="w-6 h-6 text-[#0F5C4D] shrink-0 mt-0.5" aria-hidden="true" />
-          <div className="space-y-1">
-            <p className="text-xs font-medium text-[#0F5C4D]">
-              Reservation Request Prepared · Reference{' '}
-              <span className="font-mono tabular-nums">{submittedRef}</span>
-            </p>
-            <h3 className="font-display text-2xl font-semibold text-[#111D19]">
-              Your Boat Safari Request Is Ready
-            </h3>
-            <p className="text-sm text-[#4B5D56] leading-relaxed">
-              Thank you, {form.fullName}. Send this booking summary straight to our Bentota
-              captain on WhatsApp ({SITE_CONFIG.phoneDisplay}) for instant boat confirmation.
-            </p>
-          </div>
-        </div>
+      <div className="space-y-4">
+        <InvoiceCard input={order} status={paid ? 'confirmed' : 'pending'} />
 
-        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-5 border-y border-[#DCE4E0] text-sm">
-          <div>
-            <dt className="text-xs text-[#61736C]">Selected Safari</dt>
-            <dd className="font-medium text-[#111D19] mt-0.5">{selectedPackage.name}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-[#61736C]">Date &amp; Departure</dt>
-            <dd className="font-medium text-[#111D19] mt-0.5 tabular-nums">
-              {form.date} · {form.timeSlot}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-[#61736C]">Group Size</dt>
-            <dd className="font-medium text-[#111D19] mt-0.5 tabular-nums">
-              {form.guests} {form.guests === 1 ? 'Guest' : 'Guests'} (Private Boat)
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-[#61736C]">Pay at Pier Estimate</dt>
-            <dd className="font-semibold text-[#0F5C4D] mt-0.5 tabular-nums">
-              ${estimatedTotalUsd} USD
-            </dd>
-          </div>
-        </dl>
-
-        <div className="flex flex-wrap items-center gap-4">
-          <a
-            href={whatsappConfirmUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#0F5C4D] rounded-lg hover:bg-[#0B463A] transition-colors whitespace-nowrap shrink-0"
-          >
-            <span>Book via WhatsApp</span>
-            <ExternalLink className="w-4 h-4" aria-hidden="true" />
-          </a>
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
           <button
             type="button"
-            onClick={() => setSubmittedRef(null)}
-            className="px-4 py-3 text-sm font-medium text-[#374841] hover:text-[#111D19] transition-colors cursor-pointer"
+            onClick={() => setPaid(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#0F5C4D] bg-[#E6EFEA] rounded-lg hover:bg-[#D5E6DD] transition-colors cursor-pointer"
           >
-            Edit Details
+            I've made the payment · Mark as verified
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setOrder(null);
+              setPaid(false);
+            }}
+            className="px-4 py-2.5 text-xs font-medium text-[#374841] hover:text-[#111D19] transition-colors cursor-pointer"
+          >
+            Edit booking details
           </button>
         </div>
+        <p className="text-[11px] text-[#61736C] text-center leading-relaxed">
+          For automatic verification, send the payment slip to our Messenger bot and it
+          confirms your order instantly. The invoice &amp; bank details above are what you need to pay.
+        </p>
       </div>
     );
   }

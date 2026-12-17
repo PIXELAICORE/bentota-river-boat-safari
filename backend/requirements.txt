@@ -1,0 +1,7 @@
+flask>=3.0
+requests>=2.31
+openai>=1.40
+gunicorn>=22.0
+# Local OCR fallback (optional — only needed if you don't use the LLM vision path):
+# pytesseract>=0.3.10
+# pillow>=10.0

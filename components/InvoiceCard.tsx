@@ -7,7 +7,6 @@ import { buildConfirmation, buildInvoice, whatsappHref, type InvoiceInput } from
 
 interface InvoiceCardProps {
   input: InvoiceInput;
-  /** 'pending' (before payment) or 'confirmed' (after slip verified). */
   status?: 'pending' | 'confirmed';
 }
 
@@ -15,14 +14,8 @@ export function InvoiceCard({ input, status = 'pending' }: InvoiceCardProps) {
   const [copied, setCopied] = useState(false);
   const [tab, setTab] = useState<'invoice' | 'confirmed'>('invoice');
 
-  const rate = input.lkrRate ?? SITE_CONFIG.lkrRatePerUsd;
   const extraGuests = Math.max(0, input.guests - input.maxGuestsIncluded);
   const totalUsd = input.baseUsd + extraGuests * input.extraGuestUsd;
-  const lkr = (usd: number, d = 0) =>
-    `LKR ${(usd * rate).toLocaleString('en-US', {
-      minimumFractionDigits: d,
-      maximumFractionDigits: d,
-    })}`;
 
   const invoiceText = useMemo(() => buildInvoice(input), [input]);
   const confirmedText = useMemo(() => buildConfirmation(input), [input]);
@@ -34,7 +27,7 @@ export function InvoiceCard({ input, status = 'pending' }: InvoiceCardProps) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      /* clipboard may be unavailable on some browsers */
+      /* clipboard may be unavailable */
     }
   };
 
@@ -95,7 +88,7 @@ export function InvoiceCard({ input, status = 'pending' }: InvoiceCardProps) {
             </div>
             <dl className="grid grid-cols-2 gap-3 text-xs">
               <div><dt className="text-[#61736C]">Product</dt><dd className="font-medium mt-0.5">🛶 {input.packageName}</dd></div>
-              <div><dt className="text-[#61736C]">Amount Paid</dt><dd className="font-mono font-medium mt-0.5">{lkr(totalUsd, 2)}</dd></div>
+              <div><dt className="text-[#61736C]">Amount Paid</dt><dd className="font-mono font-medium mt-0.5">${totalUsd.toFixed(2)} USD</dd></div>
               <div><dt className="text-[#61736C]">Date & Departure</dt><dd className="font-medium mt-0.5">{input.date} · {input.timeSlot}</dd></div>
               <div><dt className="text-[#61736C]">Group</dt><dd className="font-medium mt-0.5">{input.guests} guests</dd></div>
             </dl>
@@ -115,39 +108,26 @@ export function InvoiceCard({ input, status = 'pending' }: InvoiceCardProps) {
                   {input.duration} · {input.date} · {input.timeSlot} · {input.guests} guest{input.guests > 1 ? 's' : ''}
                 </p>
                 <div className="text-xs tabular-nums space-y-0.5 pt-1 border-t border-[#EFF3F1]">
-                  <div className="flex justify-between"><span>Base boat rate</span><span>{lkr(input.baseUsd)}</span></div>
+                  <div className="flex justify-between"><span>Base boat rate</span><span>${input.baseUsd.toFixed(2)} USD</span></div>
                   {extraGuests > 0 && (
                     <div className="flex justify-between text-[#4B5D56]">
-                      <span>Extra guests ({extraGuests})</span>
-                      <span>{lkr(extraGuests * input.extraGuestUsd)}</span>
+                      <span>Extra guests ({extraGuests})</span><span>${(extraGuests * input.extraGuestUsd).toFixed(2)} USD</span>
                     </div>
                   )}
                   <div className="flex justify-between font-semibold pt-1 border-t border-[#EFF3F1]">
                     <span>Final payable</span>
-                    <span>{lkr(totalUsd, 2)} <span className="text-[#61736C] font-normal">(≈ USD {totalUsd.toFixed(2)})</span></span>
+                    <span>${totalUsd.toFixed(2)} USD</span>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* bank details */}
-            <div>
-              <p className="text-xs font-semibold text-[#61736C] mb-1.5">🏦 BANK TRANSFER ({SITE_CONFIG.bank.currency})</p>
-              <div className="border border-[#E4B15C] bg-[#FBF6E9] rounded-lg p-3 text-xs space-y-1">
-                <Row k="Bank" v={SITE_CONFIG.bank.name} />
-                <Row k="Branch" v={SITE_CONFIG.bank.branch} />
-                <Row k="Account No." v={SITE_CONFIG.bank.accountNo} mono />
-                <Row k="Account Name" v={SITE_CONFIG.bank.accountName} />
-              </div>
-            </div>
-
-            {/* instructions */}
+            {/* payment instructions */}
             <div className="text-xs text-[#4B5D56] space-y-1.5">
               <p className="font-semibold text-[#111D19]">📌 Payment Instructions</p>
-              <p>• Enter <b>ONLY your Order ID ({input.orderId})</b> in the transfer description / remarks.</p>
-              <p>• Do not send fake, edited or manipulated slips — every deposit is verified against our bank statement.</p>
-              <p>• After paying, reply on WhatsApp with a clear photo or PDF of your slip.</p>
-              <p className="text-[#61736C]">• ගෙවීමෙන් පසු, පැහැදිලි පේපර් රිසිට්පත් එක WhatsApp හරහා යවන්න. (Order ID ඇතුළත් කරන්න.)</p>
+              <p>• Enter <b>ONLY your Order ID ({input.orderId})</b> when sending payment on WhatsApp.</p>
+              <p>• Do not send fake, edited or manipulated slips — every payment is verified against our records.</p>
+              <p>• After paying, reply on WhatsApp with a clear photo or PDF of your payment slip.</p>
             </div>
 
             {/* raw invoice text (copyable) */}
@@ -165,7 +145,7 @@ export function InvoiceCard({ input, status = 'pending' }: InvoiceCardProps) {
           onClick={() => copy(showConfirmed ? confirmedText : invoiceText)}
           className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border border-[#C6D3CD] rounded-lg hover:bg-white transition-colors cursor-pointer"
         >
-          {copied ? <Check className="w-3.5 h-3.5 text-[#0F5C4D]" /> : <Copy className="w-3.5 h-3.5" />}
+          {copied ? <Check className="w-3.5 h-3.5 text-[#0F5C4D]" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
           {copied ? 'Copied' : 'Copy'}
         </button>
         <button
@@ -186,15 +166,6 @@ export function InvoiceCard({ input, status = 'pending' }: InvoiceCardProps) {
           {showConfirmed ? 'Confirm on WhatsApp' : 'Pay & Confirm on WhatsApp'}
         </a>
       </div>
-    </div>
-  );
-}
-
-function Row({ k, v, mono }: { k: string; v: string; mono?: boolean }) {
-  return (
-    <div className="flex justify-between gap-3">
-      <span className="text-[#4B5D56]">{k}</span>
-      <span className={`font-medium ${mono ? 'font-mono tabular-nums' : ''}`}>{v}</span>
     </div>
   );
 }

@@ -14,8 +14,6 @@ export interface InvoiceInput {
   phone: string;
   email?: string;
   notes?: string;
-  /** Override the stored USD→LKR rate (defaults to SITE_CONFIG.lkrRatePerUsd). */
-  lkrRate?: number;
   /** "pending" = invoice sent before payment; "confirmed" = payment verified. */
   status?: 'pending' | 'confirmed';
 }
@@ -28,20 +26,15 @@ export function makeOrderId(): string {
   return `BRS-${suffix}`;
 }
 
-function fmtLkr(usd: number, rate: number): string {
-  return `LKR ${(usd * rate).toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
-}
-
-function fmtLkrFloat(usd: number, rate: number): string {
-  return `LKR ${(usd * rate).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+function fmtUsd(amount: number, decimals = 2): string {
+  return `$${amount.toFixed(decimals)} USD`;
 }
 
 /**
- * AuraTech-style official order invoice (the message sent to the customer after
- * they book, BEFORE payment). Includes bank details + payment instructions.
+ * Official booking invoice (the message sent to the customer after
+ * they book, BEFORE payment).
  */
 export function buildInvoice(inv: InvoiceInput): string {
-  const rate = inv.lkrRate ?? SITE_CONFIG.lkrRatePerUsd;
   const extraGuests = Math.max(0, inv.guests - inv.maxGuestsIncluded);
   const totalUsd = inv.baseUsd + extraGuests * inv.extraGuestUsd;
   const now = new Date();
@@ -60,7 +53,7 @@ export function buildInvoice(inv: InvoiceInput): string {
     `────────────────────`,
     `📋 *ORDER INFORMATION*`,
     `• *Order ID:* *#${inv.orderId}*`,
-    `• *Currency:* ${SITE_CONFIG.bank.currency}`,
+    `• *Currency:* USD`,
     `• *Date & Time:* ${dateTime}`,
     `• *Payment Status:* Pending Payment ⏳`,
     ``,
@@ -74,30 +67,24 @@ export function buildInvoice(inv: InvoiceInput): string {
     `1. *🛶 ${inv.packageName}*`,
     `   ${inv.duration} | Up to ${inv.maxGuestsIncluded} guests included | +USD ${inv.extraGuestUsd} per extra guest`,
     `   Date: ${inv.date} | Departure: ${inv.timeSlot} | Group: ${inv.guests}`,
-    `   Qty: 1 × ${fmtLkr(inv.baseUsd, rate)} = *${fmtLkr(inv.baseUsd, rate)}*`,
-    extraGuests ? `   Extra guests: ${extraGuests} × ${fmtLkr(inv.extraGuestUsd, rate)} = ${fmtLkr(extraGuests * inv.extraGuestUsd, rate)}` : null,
+    `   Qty: 1 × ${fmtUsd(inv.baseUsd)} = *${fmtUsd(inv.baseUsd)}*`,
+    extraGuests ? `   Extra guests: ${extraGuests} × ${fmtUsd(inv.extraGuestUsd)} = ${fmtUsd(extraGuests * inv.extraGuestUsd)}` : null,
     ``,
     `💳 *PAYMENT SUMMARY*`,
-    `• *Base Boat Rate:* ${fmtLkr(inv.baseUsd, rate)}`,
-    extraGuests ? `• *Extra Guests (${extraGuests})*: ${fmtLkr(extraGuests * inv.extraGuestUsd, rate)}` : null,
-    `• *Subtotal:* ${fmtLkrFloat(totalUsd, rate)}  (≈ USD ${totalUsd.toFixed(2)})`,
-    `💰 *Final Payable:* *${fmtLkrFloat(totalUsd, rate)}*`,
+    `• *Base Boat Rate:* ${fmtUsd(inv.baseUsd)}`,
+    extraGuests ? `• *Extra Guests (${extraGuests}):* ${fmtUsd(extraGuests * inv.extraGuestUsd)}` : null,
+    `• *Subtotal:* ${fmtUsd(totalUsd)}`,
+    `💰 *Final Payable:* *${fmtUsd(totalUsd)}*`,
     ``,
     `✅ *TERMS & CONDITIONS*`,
     `• *Status:* Accepted`,
     `• *Version:* v1.0-2026`,
     ``,
-    `🏦 *BANK TRANSFER DETAILS (${SITE_CONFIG.bank.currency})*`,
-    `Bank: ${SITE_CONFIG.bank.name}`,
-    `Branch: ${SITE_CONFIG.bank.branch}`,
-    `Account Number: ${SITE_CONFIG.bank.accountNo}`,
-    `Account Name: ${SITE_CONFIG.bank.accountName}`,
-    ``,
-    `📌 *Important Payment Instructions (English):*`,
-    `• Enter *ONLY your Order ID (${inv.orderId})* in the Bank Transfer Description / Remarks.`,
+    `📌 *Booking & Payment Instructions*`,
+    `• Enter *ONLY your Order ID (${inv.orderId})* when sending payment on WhatsApp.`,
     `• Do NOT send fake, edited, or manipulated payment slips.`,
-    `• Every deposit is verified against our bank statement before your safari is confirmed.`,
-    `• After paying, please reply here with a clear photo or PDF of your payment slip or bank transfer screenshot.`,
+    `• Nothing is booked until we confirm boat availability (usually within 15 minutes).`,
+    `• After paying, please reply here with a clear photo or PDF of your payment slip.`,
     ``,
     `🙏 Thank you for choosing ${SITE_CONFIG.legalName}!`,
   ]
@@ -106,14 +93,12 @@ export function buildInvoice(inv: InvoiceInput): string {
 }
 
 /**
- * The "payment verified" confirmation message (AuraTech final-message style).
+ * The "payment verified" confirmation message.
  * Sent to the customer once the slip is verified.
  */
 export function buildConfirmation(inv: InvoiceInput): string {
-  const rate = inv.lkrRate ?? SITE_CONFIG.lkrRatePerUsd;
   const extraGuests = Math.max(0, inv.guests - inv.maxGuestsIncluded);
   const totalUsd = inv.baseUsd + extraGuests * inv.extraGuestUsd;
-  const first = inv.fullName.split(' ')[0] || inv.fullName;
 
   return [
     `Hello ${inv.fullName},`,
@@ -124,7 +109,7 @@ export function buildConfirmation(inv: InvoiceInput): string {
     `Product: 🛶 ${inv.packageName}`,
     `Date: ${inv.date} · Departure: ${inv.timeSlot}`,
     `Group Size: ${inv.guests} guests`,
-    `Amount Paid: ${fmtLkrFloat(totalUsd, rate)}`,
+    `Amount Paid: ${fmtUsd(totalUsd)}`,
     ``,
     `Please arrive at our pier 15 minutes before your departure with life-jacket-friendly clothing.`,
     `See you on the river! 🛶`,
